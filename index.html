@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="cs" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IusDrill — Občanské právo (NOZ) & NotebookLM Trenažér</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+          },
+          colors: {
+            legal: {
+              50: '#f4f6f9',
+              100: '#e8ecf2',
+              200: '#cfd8e4',
+              300: '#a6b7cd',
+              400: '#7690b1',
+              500: '#557297',
+              600: '#425a7d',
+              700: '#364966',
+              800: '#2f3e55',
+              900: '#1e293b',
+              950: '#0f172a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Jemné přechody a vlastní scrollbar pro akademický vzhled */
+    body {
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .legal-serif {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Skrytí posuvníku u horizontálních filtrů na mobilu */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Toast notifikace (náhrada za alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Horní navigační lišta -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center font-serif font-semibold text-lg shadow-sm">
+          §
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-semibold tracking-tight text-slate-900 dark:text-white text-base">IusDrill</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">NOZ 89/2012 Sb.</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Trenažér občanského práva & NotebookLM workflow</p>
+        </div>
+      </div>
+
+      <!-- Hlavní přepínač pohledů -->
+      <nav class="flex items-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+        <button id="nav-study" onclick="switchView('study')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm">
+          Studium & Testy
+        </button>
+        <button id="nav-notebook" onclick="switchView('notebook')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+          <span>NotebookLM & Import</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        </button>
+      </nav>
+
+      <!-- Pravé ovládací prvky -->
+      <div class="flex items-center gap-2">
+        <button onclick="openQuickNotebookModal()" title="Otevřít uložený NotebookLM" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          <span>NotebookLM</span>
+        </button>
+
+        <button id="theme-toggle" onclick="toggleTheme()" aria-label="Přepnout tmavý režim" class="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <!-- Sun icon -->
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <!-- Moon icon -->
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HLAVNÍ OBSAH -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== POHLED 1: STUDIUM & TESTY ==================== -->
+    <div id="view-study" class="space-y-6 fade-in">
+
+      <!-- Přehled pokroku (Analytická lišta) -->
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="col-span-2 lg:col-span-1 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Celkové zvládnutí</span>
+          <div class="mt-2 flex items-baseline justify-between">
+            <span id="stat-mastery" class="text-2xl font-bold text-slate-900 dark:text-white">0 %</span>
+            <span id="stat-count" class="text-xs text-slate-500 dark:text-slate-400">0 / 0 položek</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-2.5 overflow-hidden">
+            <div id="stat-bar" class="h-full bg-slate-900 dark:bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Obecná část</span>
+            <span id="stat-obecna-pct" class="font-semibold text-slate-700 dark:text-slate-300">0%</span>
+          </div>
+          <div class="w-full h-1 bg-slate-100 dark:bg-slate-800 rounded-full mt-2">
+            <div id="stat-obecna-bar" class="h-full bg-indigo-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="stat-obecna-sub" class="text-[11px] text-slate-400 mt-1.5">0/0 zvládnuto</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Věcná práva</span>
+            <span id="stat-vecna-pct" class="font-semibold text-slate-700 dark:text-slate-300">0%</span>
+          </div>
+          <div class="w-full h-1 bg-slate-100 dark:bg-slate-800 rounded-full mt-2">
+            <div id="stat-vecna-bar" class="h-full bg-sky-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="stat-vecna-sub" class="text-[11px] text-slate-400 mt-1.5">0/0 zvládnuto</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Závazkové právo</span>
+            <span id="stat-zavazky-pct" class="font-semibold text-slate-700 dark:text-slate-300">0%</span>
+          </div>
+          <div class="w-full h-1 bg-slate-100 dark:bg-slate-800 rounded-full mt-2">
+            <div id="stat-zavazky-bar" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="stat-zavazky-sub" class="text-[11px] text-slate-400 mt-1.5">0/0 zvládnuto</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Dědické & Rodinné</span>
+            <span id="stat-dedicke-pct" class="font-semibold text-slate-700 dark:text-slate-300">0%</span>
+          </div>
+          <div class="w-full h-1 bg-slate-100 dark:bg-slate-800 rounded-full mt-2">
+            <div id="stat-dedicke-bar" class="h-full bg-amber-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="stat-dedicke-sub" class="text-[11px] text-slate-400 mt-1.5">0/0 zvládnuto</p>
+        </div>
+      </section>
+
+      <!-- Ovládací panel režimů a filtrů -->
+      <section class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <!-- 4 studijní režimy -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+            <button onclick="setMode('all')" id="mode-all" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+              Všechny režimy
+            </button>
+            <button onclick="setMode('kazuistika')" id="mode-kazuistika" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+              1. Kazuistiky
+            </button>
+            <button onclick="setMode('srovnani')" id="mode-srovnani" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+              2. Srovnání institutů
+            </button>
+            <button onclick="setMode('recall')" id="mode-recall" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+              3. Active Recall
+            </button>
+            <button onclick="setMode('lhuty')" id="mode-lhuty" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+              4. Lhůty & Postupy
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none bg-slate-50 dark:bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+              <input type="checkbox" id="filter-review-only" onchange="applyFilters()" class="rounded border-slate-300 text-slate-900 focus:ring-slate-500" />
+              <span>Pouze k opakování / chybné</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Filtry podle oblasti NOZ a balíčku -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Oblast NOZ:</span>
+            <select id="filter-area" onchange="applyFilters()" class="text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400">
+              <option value="all">Všechny části NOZ</option>
+              <option value="Obecná část">Část I. – Obecná část (§ 1–654)</option>
+              <option value="Věcná práva">Část III. – Věcná práva (§ 976–1474)</option>
+              <option value="Závazkové právo">Část IV. – Relativní majetková práva (§ 1721–3014)</option>
+              <option value="Dědické právo">Část II. & III. – Rodinné a dědické právo</option>
+            </select>
+
+            <span class="text-xs text-slate-400 font-medium ml-1">Balíček:</span>
+            <select id="filter-deck" onchange="applyFilters()" class="text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400">
+              <option value="all">Všechny nahrané balíčky</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="shuffleDeck()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Zamíchat</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- KARTA AKTIVNÍ OTÁZKY / TRENAŽÉRU -->
+      <section id="study-workspace" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+        <!-- Hlavička karty -->
+        <div class="px-5 sm:px-8 py-4 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span id="card-badge-mode" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70">
+              Kazuistika
+            </span>
+            <span id="card-badge-area" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              Obecná část
+            </span>
+            <span id="card-badge-paragraph" class="px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-amber-50/80 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/50">
+              § 580 NOZ
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Status Spaced Repetition -->
+            <span id="card-srs-status" class="text-xs font-medium text-slate-400">Nová položka</span>
+            <span id="card-counter" class="text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700">
+              1 / 12
+            </span>
+          </div>
+        </div>
+
+        <!-- Dynamický obsah podle typu karty -->
+        <div id="card-body" class="p-5 sm:p-8 space-y-6">
+          <!-- Vyplňuje JavaScript -->
+        </div>
+
+        <!-- Spodní lišta karty: Navigace + NotebookLM Deep-Research tlačítko -->
+        <div class="px-5 sm:px-8 py-4 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="prevCard()" id="btn-prev" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 transition">
+              ← Předchozí
+            </button>
+            <button onclick="nextCard()" id="btn-next" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white transition">
+              Další otázka →
+            </button>
+          </div>
+
+          <!-- Integrace NotebookLM přímo u každé otázky -->
+          <div class="flex items-center gap-2">
+            <button onclick="verifyInNotebookLM()" class="w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition flex items-center justify-center gap-2" title="Zkopíruje právní dotaz k tomuto případu do schránky a otevře tvůj NotebookLM">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span>Ověřit / Dohledat ve skriptech (NotebookLM)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== POHLED 2: NOTEBOOKLM, PROMPT GENERÁTOR & IMPORT ==================== -->
+    <div id="view-notebook" class="hidden space-y-8 fade-in">
+
+      <!-- Sekce 1: Propojení s Google NotebookLM -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 mb-2">
+              <span>Zero-Cost AI Workflow</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white">Propojení s Google NotebookLM</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+              Ulož si odkazy na své sešity v NotebookLM (kam jsi nahrál PDF skripta, přednášky a judikaturu). Při studiu v IusDrill pak jedním kliknutím přeneseš konkrétní právní problém přímo do svého sešitu bez rizika halucinací.
+            </p>
+          </div>
+          <a href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition">
+            <span>Otevřít NotebookLM</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </a>
+        </div>
+
+        <!-- Přidání nového odkazu na NotebookLM sešit -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+          <div class="md:col-span-4">
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Název sešitu (např. Občan I – Skripta)</label>
+            <input type="text" id="nb-name" placeholder="Závazkové právo – Přednášky & Judikáty" class="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Oblast NOZ</label>
+            <select id="nb-area" class="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Obecné / Vše">Obecné / Všechny části</option>
+              <option value="Obecná část">Obecná část</option>
+              <option value="Věcná práva">Věcná práva</option>
+              <option value="Závazkové právo">Závazkové právo</option>
+              <option value="Dědické právo">Dědické & Rodinné</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">URL adresa sešitu NotebookLM</label>
+            <input type="url" id="nb-url" placeholder="https://notebooklm.google.com/notebook/..." class="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="md:col-span-2">
+            <button onclick="addNotebookLink()" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              + Uložit sešit
+            </button>
+          </div>
+        </div>
+
+        <!-- Seznam uložených sešitů -->
+        <div id="notebook-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Vyplňuje JS -->
+        </div>
+      </section>
+
+      <!-- Sekce 2: Generátor promptů pro Gemini Plus / NotebookLM -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900 dark:text-white">Továrna na testy (Prompt generátor pro Gemini Plus)</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Nahraj své PDF skripta do <strong>Gemini</strong> (nebo do <strong>NotebookLM</strong>), zkopíruj vygenerovaný systémový prompt níže a nech AI vytvořit náročné právnické otázky přesně ve formátu pro tento web.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">1. Oblast občanského práva</label>
+            <select id="prompt-area" onchange="updatePromptBuilder()" class="w-full px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="Obecná část">Obecná část (právní jednání, neplatnost, promlčení)</option>
+              <option value="Věcná práva">Věcná práva (držba, vlastnictví, věcná břemena, zástava)</option>
+              <option value="Závazkové právo">Závazkové právo (smlouvy, vady, náhrada škody, bezdůvodné obohacení)</option>
+              <option value="Dědické právo">Dědické a rodinné právo (závěť, nepominutelný dědic, SJM)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">2. Typ tréninkového modulu</label>
+            <select id="prompt-mode" onchange="updatePromptBuilder()" class="w-full px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="kazuistika">Kazuistiky (modelové skutkové situace A/B/C/D)</option>
+              <option value="srovnani">Srovnání institutů (tabulkové rozdíly a chytáky)</option>
+              <option value="recall">Active Recall (otevřené zkušební otázky s pojmy)</option>
+              <option value="lhuty">Lhůty & Procesní postupy (řazení kroků)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">3. Počet položek k vygenerování</label>
+            <select id="prompt-count" onchange="updatePromptBuilder()" class="w-full px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="5">5 náročných položek</option>
+              <option value="10" selected>10 náročných položek</option>
+              <option value="15">15 náročných položek</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="relative">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Vygenerovaný prompt pro Gemini / NotebookLM</span>
+            <button onclick="copyGeneratedPrompt()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+              <span>Kopírovat prompt</span>
+            </button>
+          </div>
+          <textarea id="generated-prompt-box" readonly rows="9" class="w-full p-4 rounded-xl text-xs font-mono bg-slate-950 text-slate-200 border border-slate-800 focus:outline-none leading-relaxed"></textarea>
+        </div>
+      </section>
+
+      <!-- Sekce 3: Import & Export JSON balíčků -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white">Import & Správa studijních balíčků (JSON)</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+              Vlož JSON výstup z Gemini nebo nahraj `.json` soubor. Vše se uloží lokálně do tvého prohlížeče.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="downloadTemplateJson()" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              Stáhnout vzorový JSON
+            </button>
+            <button onclick="resetAllProgress()" class="px-3 py-2 rounded-xl text-xs font-medium bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 transition">
+              Resetovat pokrok
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Vložení textu / souboru -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">Název nového balíčku</label>
+              <label class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+                <span>Nahrát ze souboru (.json)</span>
+                <input type="file" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="hidden" />
+              </label>
+            </div>
+            <input type="text" id="import-deck-name" placeholder="Např. Závazky – Zkouškové kazuistiky (Semestr 4)" class="w-full px-3.5 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+            
+            <textarea id="import-json-input" rows="7" placeholder='Vlož sem JSON pole vygenerované v Gemini, např.:
+[
+  {
+    "typ": "kazuistika",
+    "oblast": "Závazkové právo",
+    "paragraf": "§ 2002 NOZ",
+    ...
+  }
+]' class="w-full p-3.5 rounded-xl text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"></textarea>
+
+            <button onclick="importCustomJson()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition">
+              Importovat balíček do aplikace
+            </button>
+          </div>
+
+          <!-- Přehled uložených balíčků -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Aktivní balíčky v prohlížeči</h3>
+            <div id="decks-manager-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+              <!-- Vyplňuje JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- Modální okno pro rychlý výběr NotebookLM sešitu při ověřování -->
+  <div id="notebook-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 space-y-5 shadow-xl fade-in">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Asistent pro hluboké studium</span>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">Ověřit případ v NotebookLM</h3>
+        </div>
+        <button onclick="closeQuickNotebookModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-xs text-slate-600 dark:text-slate-300">
+          Níže je připravený kontextový právní dotaz vycházející z aktuální otázky. Zkopíruj ho (nebo se zkopíruje automaticky při kliknutí na sešit) a vlož do chatu ve svém NotebookLM se skripty:
+        </p>
+        <textarea id="modal-notebook-query" rows="4" class="w-full p-3 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none"></textarea>
+      </div>
+
+      <div class="space-y-2">
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Vyber sešit NotebookLM (zkopíruje dotaz & otevře sešit):</span>
+        <div id="modal-notebook-buttons" class="space-y-2 max-h-48 overflow-y-auto">
+          <!-- Vyplňuje JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VESTAVĚNÝ DATOVÝ BALÍČEK: OBČANSKÉ PRÁVO (NOZ - zákon č. 89/2012 Sb.)
+    // =========================================================================
+    const BUILTIN_DECK_ID = 'builtin-noz-core';
+    const BUILTIN_QUESTIONS = [
+      // --- REŽIM 1: KAZUISTIKY ---
+      {
+        id: 'kaz-01',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'kazuistika',
+        oblast: 'Obecná část',
+        paragraf: '§ 551–554 & § 580 NOZ',
+        zadani: 'Pan Novák v opilosti ve stavu úplného vymizení ovládacích a rozpoznávacích schopností (akutní intoxikace na hranici bezvědomí) podepsal v restauraci kupní smlouvu, kterou prodal svůj starožitný obraz za 5 000 Kč (skutečná hodnota 180 000 Kč). Jaká je právní kvalifikace tohoto jednání podle NOZ?',
+        moznosti: [
+          'Jedná se o zdánlivé právní jednání (nicotné) pro nedostatek vůle jednající osoby (§ 551 NOZ), k němuž se vůbec nepřihlíží.',
+          'Jedná se o relativně neplatné právní jednání (§ 581 NOZ), protože osoba jednala v duševní poruše, a musí se neplatnosti dovolat.',
+          'Jedná se o absolutně neplatné právní jednání pro zjevný rozpor s dobrými mravy (§ 580 odst. 1 NOZ).',
+          'Smlouva je platná, ale pan Novák může požadovat její zrušení pouze z důvodu neúměrného zkrácení (laesio enormis dle § 1793 NOZ).'
+        ],
+        spravna_index: 0,
+        oduvodneni: 'Podle § 551 NOZ o právní jednání vůbec nejde, chybí-li vůle jednající osoby (zdánlivé právní jednání / nicotnost). Osoba ve stavu úplného vymizení ovládacích schopností (těžká akutní intoxikace) není schopna vytvořit právně relevantní vůli. Rozdíl oproti § 581 NOZ (jednání v duševní poruše, které zakládá neplatnost) spočívá v tom, že při totální absenci vůle nejde o vadnou vůli, ale o stav, kdy vůle vůbec nevznikla. K nicotnému jednání se hledí, jako by k němu nikdy nedošlo (§ 554 NOZ).'
+      },
+      {
+        id: 'kaz-02',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'kazuistika',
+        oblast: 'Věcná práva',
+        paragraf: '§ 1109 písm. c) & § 1111 NOZ',
+        zadani: 'Panu Dvořákovi bylo z garáže odcizeno horské kolo v hodnotě 65 000 Kč. Zloděj kolo prodal přes internetový bazar panu Svobodovi, který jednal v naprosté dobré víře a zaplatil běžnou tržní cenu. Za dva měsíce pan Dvořák své kolo u pana Svobody poznal a žaluje jej na vydání věci (vindikační žaloba). Jak soud rozhodne?',
+        moznosti: [
+          'Žalobu zamítne, protože pan Svoboda nabyl vlastnické právo od neoprávněného v dobré víře za úplatu.',
+          'Žalobě vyhoví a uloží panu Svobodovi kolo vydat, protože věc byla vlastníku odňata svévolně (krádeží) a nejde o žádnou z výjimek v § 1109 NOZ.',
+          'Žalobě vyhoví pouze za podmínky, že pan Dvořák nahradí panu Svobodovi kupní cenu, kterou za kolo zaplatil.',
+          'Žalobu zamítne, protože u movitých věcí neevidovaných ve veřejném seznamu se dobrá víra nabyvatele chrání vždy.'
+        ],
+        spravna_index: 1,
+        oduvodneni: 'Podle § 1111 NOZ platí, že nabyl-li někdo movitou věc za jiných okolností než uvedených v § 1109 a § 1110, stane se vlastníkem, prokáže-li dobrou víru, LEDAŽE vlastník prokáže, že věc pozbyl ztrátou nebo činem povahy úmyslného trestného činu (krádež). Protože kolo bylo odcizeno a nešlo o koupi ve veřejné dražbě, od podnikatele při běžném obchodním styku ani o věc svěřenou vlastníkem (§ 1109), pan Svoboda vlastnictví nenabyl a musí kolo vydat.'
+      },
+      {
+        id: 'kaz-03',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'kazuistika',
+        oblast: 'Závazkové právo',
+        paragraf: '§ 1728 odst. 2 & § 1729 NOZ',
+        zadani: 'Společnost Alfa s.r.o. vedla se společností Beta a.s. čtyři měsíce intenzivní jednání o uzavření smlouvy o dílo. Strany si již odsouhlasily konečné znění textu smlouvy, Beta a.s. na výzvu Alfy nakoupila specifický materiál a uvolnila kapacity. Den před plánovaným podpisem Alfa s.r.o. jednání ukončila s tím, že „si to rozmyslela a zkusí jiný obor“. Jaký nárok má Beta a.s.?',
+        moznosti: [
+          'Žádný, protože dokud není smlouva podepsána, platí absolutní smluvní svoboda a každá strana může jednání kdykoli bez důvodu ukončit.',
+          'Beta a.s. může požadovat náhradu škody z nepoctivého ukončení jednání o smlouvě (culpa in contrahendo) maximálně však do výše ztráty z neuzavřené smlouvy v obdobných případech.',
+          'Beta a.s. se může soudně domáhat nahrazení projevu vůle Alfy s.r.o. a uzavření smlouvy rozsudkem.',
+          'Alfa s.r.o. musí nahradit veškerý ušlý zisk, kterého by Beta a.s. dosáhla, kdyby byla smlouva řádně splněna až do konce.'
+        ],
+        spravna_index: 1,
+        oduvodneni: 'Jde o učebnicový případ předsmluvní odpovědnosti podle § 1729 NOZ: dospějí-li strany při jednání o smlouvě tak daleko, že se uzavření smlouvy jeví jako vysoce pravděpodobné, jedná nepoctivě ta strana, která přes důvodné očekávání druhé strany jednání ukončí, aniž pro to má spravedlivý důvod. Povinnost k náhradě škody je však zastropována: nahrazuje se škoda nejvýše v tom rozsahu, který odpovídá ztrátě z neuzavřené smlouvy v obdobných případech (§ 1729 odst. 2 NOZ).'
+      },
+      {
+        id: 'kaz-04',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'kazuistika',
+        oblast: 'Závazkové právo',
+        paragraf: '§ 2002 & § 2004 NOZ',
+        zadani: 'Objednatel si u zhotovitele objednal dodávku a instalaci klimatizace s výslovnou podmínkou, že musí být funkční nejpozději 15. června, protože 16. června pořádá mezinárodní konferenci (zhotovitel o tom věděl). Zhotovitel klimatizaci 15. června nedodal a sdělil, že ji namontuje až v červenci. Objednatel okamžitě odstoupil od smlouvy. Jaké jsou právní následky?',
+        moznosti: [
+          'Odstoupení je neúčinné, protože objednatel neposkytl zhotoviteli dodatečnou přiměřenou lhůtu k plnění (§ 1978 NOZ).',
+          'Odstoupení je účinné okamžikem dojití zhotoviteli, protože šlo o podstatné porušení smlouvy (§ 2002 NOZ), a závazek se ruší od počátku.',
+          'Smlouva zanikla automaticky uplynutím 15. června bez nutnosti odstupovat, protože šlo o fixní závazek (§ 1980 NOZ).',
+          'Odstoupením zaniká i nárok objednatele na náhradu škody vzniklé z porušení smluvní povinnosti zhotovitele.'
+        ],
+        spravna_index: 1,
+        oduvodneni: 'Podle § 2002 odst. 1 NOZ poruší-li strana smlouvu podstatným způsobem, může druhá strana bez zbytečného odkladu od smlouvy odstoupit (není nutná dodatečná lhůta). Podstatné je takové porušení, o němž strana porušující smlouvu již při uzavření smlouvy věděla nebo musela vědět, že by druhá strana smlouvu neuzavřela, pokud by toto porušení předvídala. Podle § 2005 odst. 2 NOZ odstoupení nemá vliv na právo na náhradu škody vzniklé z porušení smlouvy.'
+      },
+      {
+        id: 'kaz-05',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'kazuistika',
+        oblast: 'Dědické právo',
+        paragraf: '§ 1642–1646 NOZ',
+        zadani: 'Zůstavitel zanechal platnou závěť, v níž veškerý svůj majetek (v hodnotě 4 000 000 Kč) odkázal své družce. Zůstavitel měl jediného potomka – zletilého syna (32 let), kterého v závěti opomenul, aniž by existoval zákonný důvod pro vydědění. Kolik činí povinný díl tohoto zletilého syna?',
+        moznosti: [
+          '1/2 jeho zákonného dědického podílu, tedy 2 000 000 Kč.',
+          '1/4 jeho zákonného dědického podílu, tedy 1 000 000 Kč (a má právo pouze na peněžní částku rovnající se hodnotě tohoto dílu).',
+          '3/4 jeho zákonného dědického podílu, tedy 3 000 000 Kč.',
+          'Závěť je pro opomenutí nepominutelného dědice v celém rozsahu neplatná a dědí se podle zákonné posloupnosti.'
+        ],
+        spravna_index: 1,
+        oduvodneni: 'Podle § 1643 odst. 2 NOZ je-li nepominutelný dědic nezletilý, musí se mu dostat alespoň tolik, kolik činí 3/4 jeho zákonného dědického podílu. Je-li zletilý, musí se mu dostat alespoň tolik, kolik činí 1/4 jeho zákonného dědického podílu. Jelikož byl jediným zákonným dědicem (100 %), jeho povinný díl činí 1/4 z 4 mil. Kč = 1 000 000 Kč. Podle § 1654 NOZ nemá nepominutelný dědic právo na podíl z pozůstalosti jako takový (věcně), ale jen na peněžní částku rovnající se hodnotě jeho povinného dílu.'
+      },
+
+      // --- REŽIM 2: SROVNÁNÍ INSTITUTŮ ---
+      {
+        id: 'srov-01',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'srovnani',
+        oblast: 'Obecná část',
+        paragraf: '§ 551 vs. § 580 vs. § 586 NOZ',
+        nazev: 'Nicotnost (zdánlivost) vs. Absolutní neplatnost vs. Relativní neplatnost',
+        otazka: 'Jaké jsou klíčové rozdíly v následcích, přihlížení soudem a možnosti zhojení (konvalidace) mezi těmito třemi vadami právního jednání?',
+        srovnani_tabulka: [
+          {
+            kriterium: 'Vznik právního jednání',
+            sloupecA: 'Nicotnost (§ 551–554): Právní jednání vůbec nevzniklo (chybí vůle, neurčitost/nesrozumitelnost).',
+            sloupecB: 'Absolutní neplatnost (§ 588): Jednání vzniklo, ale zjevně příčí dobrým mravům, zákonu a narušuje veřejný pořádek.',
+            sloupecC: 'Relativní neplatnost (§ 586): Jednání vzniklo a je platné, dokud se oprávněná osoba neplatnosti nedovolá.'
+          },
+          {
+            kriterium: 'Přihlížení soudem',
+            sloupecA: 'Soud přihlíží z úřední povinnosti (ex offo) vždy.',
+            sloupecB: 'Soud přihlíží z úřední povinnosti (ex offo) bez návrhu.',
+            sloupecC: 'Soud přihlíží JEN k námitce oprávněné osoby (námitka se promlčuje ve 3 letech!).'
+          },
+          {
+            kriterium: 'Možnost zhojení (ratihabice)',
+            sloupecA: 'Nelze zhojit (co neexistuje, nelze dodatečně schválit).',
+            sloupecB: 'Nelze zhojit dodatečným schválením stran.',
+            sloupecC: 'Lze zhojit (oprávněná osoba může jednání dodatečně schválit nebo se námitky vzdát).'
+          }
+        ],
+        chytak: 'Pozor: V NOZ je základním pravidlem NEPLATNOST RELATIVNÍ (§ 586 odst. 2). Absolutní neplatnost nastává jen ve výslovně stanovených případech (§ 588 – zjevný rozpor s dobrými mravy, rozpor se zákonem + narušení veřejného pořádku, počáteční nemožnost plnění).'
+      },
+      {
+        id: 'srov-02',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'srovnani',
+        oblast: 'Obecná část',
+        paragraf: '§ 609–653 vs. § 654 NOZ',
+        nazev: 'Promlčení vs. Prekluze (propadnutí práva)',
+        otazka: 'Co se stane s subjektivním právem po uplynutí lhůty u promlčení oproti prekluzi, a jaký je osud plnění poskytnutého po uplynutí lhůty?',
+        srovnani_tabulka: [
+          {
+            kriterium: 'Existence práva po uplynutí lhůty',
+            sloupecA: 'Promlčení (§ 609): Právo NEZANIKÁ, mění se v naturální obligaci (oslabuje se jeho vynutitelnost).',
+            sloupecB: 'Prekluze (§ 654): Právo zcela ZANIKÁ (včetně nároku).',
+            sloupecC: 'Prekluze nastává jen tehdy, stanoví-li to zákon výslovně (slovy „jinak právo zanikne“).'
+          },
+          {
+            kriterium: 'Postup soudu',
+            sloupecA: 'Soud k promlčení přihlédne JEN tehdy, namítne-li to dlužník (§ 610 odst. 1).',
+            sloupecB: 'Soud k prekluzi přihlédne z úřední povinnosti (ex offo), i když dlužník nic nenamítá.',
+            sloupecC: 'U promlčení lze vznést námitku rozporu s dobrými mravy; u prekluze nikoliv (právo už neexistuje).'
+          },
+          {
+            kriterium: 'Plnění po uplynutí lhůty',
+            sloupecA: 'Plní-li dlužník promlčený dluh, NEJDE o bezdůvodné obohacení (§ 2997 NOZ) – nemůže žádat vrácení.',
+            sloupecB: 'Plní-li dlužník prekludovaný dluh, JDE o bezdůvodné obohacení (plnění bez právního důvodu) a může žádat vrácení.',
+            sloupecC: 'Promlčený dluh lze uznat (§ 2053); prekludovaný dluh uznat nelze.'
+          }
+        ],
+        chytak: 'Typickým příkladem prekluze v NOZ je uplynutí lhůty k uplatnění práva z odpovědnosti za vady (notifikace vady) nebo lhůta k podání žaloby na neplatnost usnesení členské schůze spolku (§ 259 NOZ).'
+      },
+      {
+        id: 'srov-03',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'srovnani',
+        oblast: 'Závazkové právo',
+        paragraf: '§ 1998 vs. § 2001 NOZ',
+        nazev: 'Výpověď závazku vs. Odstoupení od smlouvy',
+        otazka: 'Jak se liší účinky v čase (ex nunc vs. ex tunc) a důvody uplatnění u výpovědi a odstoupení od smlouvy?',
+        srovnani_tabulka: [
+          {
+            kriterium: 'Časové účinky zániku',
+            sloupecA: 'Výpověď (§ 1999): Závazek zaniká EX NUNC (do budoucna) uplynutím výpovědní doby (výjimečně bez ní).',
+            sloupecB: 'Odstoupení (§ 2004): Závazek se ruší EX TUNC (od samého počátku), strany si vrací plnění dle bezdůvodného obohacení.',
+            sloupecC: 'Výjimka u odstoupení: U smluv s postupným/opakovaným plněním (§ 2004 odst. 3) se ruší jen do budoucna (ex nunc).'
+          },
+          {
+            kriterium: 'Typické použití',
+            sloupecA: 'Závazky k nepřetržité nebo opakované činnosti (nájem, příkazní smlouva, dodávky energií).',
+            sloupecB: 'Jednorázové smlouvy (kupní smlouva, smlouva o dílo) při podstatném porušení nebo po marné dodatečné lhůtě.',
+            sloupecC: 'Odstoupit lze jen tehdy, ujednají-li si to strany nebo stanoví-li to zákon (§ 2001).'
+          },
+          {
+            kriterium: 'Povaha jednání',
+            sloupecA: 'Jednostranné adresované právní jednání.',
+            sloupecB: 'Jednostranné adresované právní jednání (nelze odvolat bez souhlasu druhé strany).',
+            sloupecC: 'Ani jedno nezasahuje do ujednání o smluvní pokutě, volbě práva či rozhodčí doložce (§ 2005).'
+          }
+        ],
+        chytak: 'Častá chyba u zkoušky: Odstoupením od smlouvy nezaniká právo na zaplacení smluvní pokuty, která už dospěla, ani právo na náhradu škody vzniklé z porušení smlouvy (§ 2005 odst. 2 NOZ).'
+      },
+
+      // --- REŽIM 3: ACTIVE RECALL ---
+      {
+        id: 'rec-01',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'recall',
+        oblast: 'Závazkové právo',
+        paragraf: '§ 2910 NOZ',
+        otazka: 'Vyjmenuj a stručně vysvětli všechny 4 kumulativní předpoklady vzniku obecné deliktní povinnosti k náhradě škody podle § 2910 NOZ.',
+        napoveda: 'Zamysli se nad strukturou: jednání – následek – vztah mezi nimi – subjektivní stránka.',
+        vzorova_odpoved: 'Pro vznik povinnosti k náhradě škody podle § 2910 NOZ musí být kumulativně splněny tyto 4 předpoklady:\n\n1. Protiprávní jednání škůdce: Porušení zákonné povinnosti (zásah do absolutního práva poškozeného, nebo porušení ochranné normy chránící poškozeného – § 2910 věta druhá).\n2. Vznik újmy (škody): Majetková újma (skutečná škoda damnum emergens a ušlý zisk lucrum cessans dle § 2952 NOZ).\n3. Příčinná souvislost (kauzální nexus): Mezi protiprávním jednáním a vznikem škody musí být vztah příčiny a následku (test conditio sine qua non + teorie adekvátní příčinné souvislosti).\n4. Zavinění: Subjektivní vztah škůdce k jednání a následku (úmysl nebo nedbalost; u § 2910 se nedbalost presumuje dle § 2911 NOZ, jednal-li škůdce v rozporu se zákonem).',
+        klicove_pojmy: ['Protiprávní jednání', 'Vznik škody (skutečná škoda + ušlý zisk)', 'Příčinná souvislost (kauzální nexus)', 'Zavinění (presumpce nedbalosti § 2911)']
+      },
+      {
+        id: 'rec-02',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'recall',
+        oblast: 'Věcná práva',
+        paragraf: '§ 992 & § 1043 NOZ',
+        otazka: 'Jaké jsou 3 pojmové znaky řádné držby podle § 992 NOZ a jaký význam má řádná držba pro vydržení vlastnického práva?',
+        napoveda: 'Vzpomeň si na římskoprávní trojici: iustus titulus, bona fides, nec vi nec clam nec precario.',
+        vzorova_odpoved: 'Podle § 992 NOZ má držitel řádnou držbu, splňuje-li současně tyto 3 znaky:\n\n1. Držba zákonná (oprávněná právním důvodem – iustus titulus): Zakládá se na platném právním důvodu, který by byl způsobilý převést vlastnické právo (např. kupní smlouva), kdyby převodce nebyl neoprávněný.\n2. Držba poctivá (v dobré víře – bona fides): Držitel má z přesvědčivých důvodů za to, že mu náleží právo, které vykonává (§ 992 odst. 1).\n3. Držba pravá (nec vi, nec clam, nec precario): Držitel se držby nezmocnil svémocně (násilím), nevloudil se v ni lstí ani tajně, ani mu nebyla věc svěřena jen výprosou (§ 993).\n\nVýznam pro vydržení: Řádná držba (spolu s poctivostí a pravostí) je podmínkou řádného vydržení (§ 1089 NOZ – 3 roky u movitých, 10 let u nemovitých věcí). Chybí-li řádný právní důvod (titul), přichází v úvahu pouze mimořádné vydržení po dvojnásobné době (§ 1095 NOZ – 6 a 20 let), pokud není prokázán nepoctivý úmysl.',
+        klicove_pojmy: ['Zákonná držba (právní důvod)', 'Poctivá držba (dobrá víra)', 'Pravá držba (nikoli násilím, lstí či výprosou)', 'Řádné vs. mimořádné vydržení (§ 1089 vs. § 1095)']
+      },
+
+      // --- REŽIM 4: LHŮTY & PROCESNÍ POSTUPY ---
+      {
+        id: 'lhu-01',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'lhuty',
+        oblast: 'Obecná část',
+        paragraf: '§ 629–636 NOZ',
+        zadani: 'Seřaď následující promlčecí lhůty podle občanského zákoníku vzestupně od NEJKRATŠÍ po NEJDELŠÍ:',
+        kroky_spravne: [
+          '1 rok — Subjektivní promlčecí lhůta práva na náhradu škody způsobené vadou výrobku (§ 636 odst. 1) nebo práva z přepravy (§ 630).',
+          '3 roky — Obecná subjektivní promlčecí lhůta (§ 629 odst. 1 NOZ).',
+          '10 let — Obecná objektivní promlčecí lhůta od dospělosti práva (§ 629 odst. 2) a promlčení práva přiznaného rozhodnutím orgánu veřejné moci (§ 640).',
+          '15 let — Objektivní promlčecí lhůta u práva na náhradu škody nebo jiné újmy způsobené úmyslně (§ 636 odst. 2 NOZ).'
+        ],
+        vysvetleni: 'Obecná promlčecí lhůta trvá 3 roky (§ 629 odst. 1) a běží ode dne, kdy právo mohlo být uplatněno poprvé (subjektivní počátek – § 619). Objektivní lhůta činí obecně 10 let od dospělosti práva, u náhrady škody způsobené úmyslně (nebo korupcí) se však prodlužuje na 15 let ode dne, kdy škoda vznikla (§ 636 odst. 2).'
+      },
+      {
+        id: 'lhu-02',
+        deckId: BUILTIN_DECK_ID,
+        typ: 'lhuty',
+        oblast: 'Závazkové právo',
+        paragraf: '§ 2106–2112 & § 2165 NOZ',
+        zadani: 'Seřaď chronologicky právní postup kupujícího při zjištění podstatné vady u koupené věci (od převzetí věci až po zánik nároku u soudu):',
+        kroky_spravne: [
+          '1. Prohlídka věci podle možnosti co nejdříve po přechodu nebezpečí škody na věci (§ 2104 NOZ).',
+          '2. Oznámení vady prodávajícímu (notifikace) bez zbytečného odkladu poté, co ji kupující mohl při včasné prohlídce zjistit, nejpozději do 2 let od odevzdání (§ 2112 NOZ).',
+          '3. Volba práva z vadného plnění (odstranění vady dodáním nové věci / opravou, přiměřená sleva, nebo odstoupení od smlouvy) oznámená při oznámení vady nebo bez zbytečného odkladu poté (§ 2106 odst. 2 NOZ).',
+          '4. Podání žaloby u soudu před uplynutím 3leté obecné promlčecí lhůty (pokud prodávající nárok neuspokojí, aby soud nezamítl žalobu pro opožděnost/promlčení).'
+        ],
+        vysvetleni: 'Zásadní rozdíl v NOZ: Lhůta 2 let (§ 2112) je lhůtou notifikační (prekluzivní pro včasné vytknutí vady – nevytkne-li kupující vadu včas, soud mu právo z vadného plnění nepřizná, namítne-li to prodávající). Samotné právo se pak promlčuje v obecné 3leté promlčecí lhůtě.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. STAV APLIKACE & STORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEYS = {
+      CUSTOM_QUESTIONS: 'iusdrill_custom_questions_v1',
+      DECKS: 'iusdrill_decks_v1',
+      PROGRESS: 'iusdrill_progress_v1', // { [questionId]: { status: 'new'|'again'|'hard'|'good'|'easy', reps: number } }
+      NOTEBOOKS: 'iusdrill_notebooks_v1',
+      THEME: 'iusdrill_theme_v1'
+    };
+
+    let state = {
+      view: 'study',
+      mode: 'all',
+      area: 'all',
+      deck: 'all',
+      reviewOnly: false,
+      questions: [],
+      filteredQuestions: [],
+      currentIndex: 0,
+      progress: {},
+      decks: [],
+      notebooks: [],
+      // Dočasný stav aktuální karty
+      selectedOption: null,
+      cardRevealed: false,
+      userOrdering: []
+    };
+
+    // =========================================================================
+    // 3. INICIALIZACE A PRÁCE S LOCALSTORAGE
+    // =========================================================================
+    function initApp() {
+      // Theme
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+
+      // Progress
+      try {
+        state.progress = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROGRESS)) || {};
+      } catch {
+        state.progress = {};
+      }
+
+      // Decks
+      const defaultDeck = {
+        id: BUILTIN_DECK_ID,
+        name: 'Základní balíček: Občanské právo (NOZ)',
+        builtin: true,
+        createdAt: '2026-01-01'
+      };
+      try {
+        const savedDecks = JSON.parse(localStorage.getItem(STORAGE_KEYS.DECKS)) || [];
+        state.decks = [defaultDeck, ...savedDecks];
+      } catch {
+        state.decks = [defaultDeck];
+      }
+
+      // Questions
+      let customQuestions = [];
+      try {
+        customQuestions = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_QUESTIONS)) || [];
+      } catch {
+        customQuestions = [];
+      }
+      state.questions = [...BUILTIN_QUESTIONS, ...customQuestions];
+
+      // Notebooks
+      try {
+        const savedNb = JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTEBOOKS));
+        if (savedNb && savedNb.length > 0) {
+          state.notebooks = savedNb;
+        } else {
+          state.notebooks = [
+            {
+              id: 'nb-default-1',
+              name: 'Hlavní Google NotebookLM (Občanské právo)',
+              area: 'Obecné / Vše',
+              url: 'https://notebooklm.google.com/'
+            }
+          ];
+          saveNotebooks();
+        }
+      } catch {
+        state.notebooks = [];
+      }
+
+      populateDeckFilter();
+      renderDecksManager();
+      renderNotebookList();
+      updatePromptBuilder();
+      applyFilters();
+      updateStats();
+    }
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEYS.PROGRESS, JSON.stringify(state.progress));
+      updateStats();
+    }
+
+    function saveNotebooks() {
+      localStorage.setItem(STORAGE_KEYS.NOTEBOOKS, JSON.stringify(state.notebooks));
+    }
+
+    // =========================================================================
+    // 4. NAVIGACE, TÉMA A TOAST NOTIFIKACE
+    // =========================================================================
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+    }
+
+    function switchView(viewName) {
+      state.view = viewName;
+      const viewStudy = document.getElementById('view-study');
+      const viewNotebook = document.getElementById('view-notebook');
+      const navStudy = document.getElementById('nav-study');
+      const navNotebook = document.getElementById('nav-notebook');
+
+      if (viewName === 'study') {
+        viewStudy.classList.remove('hidden');
+        viewNotebook.classList.add('hidden');
+        navStudy.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm';
+        navNotebook.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5';
+      } else {
+        viewStudy.classList.add('hidden');
+        viewNotebook.classList.remove('hidden');
+        navNotebook.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm flex items-center gap-1.5';
+        navStudy.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-900 text-emerald-50 border-emerald-700'
+        : type === 'error'
+        ? 'bg-rose-900 text-rose-50 border-rose-700'
+        : 'bg-slate-900 text-white border-slate-700';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-medium shadow-lg fade-in flex items-center justify-between gap-3 ${colors}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 5. FILTROVÁNÍ A ANALYTIKA POKROKU
+    // =========================================================================
+    function setMode(mode) {
+      state.mode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+      const activeBtn = document.getElementById(`mode-${mode}`);
+      if (activeBtn) {
+        activeBtn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900';
+      }
+      applyFilters();
+    }
+
+    function applyFilters() {
+      state.area = document.getElementById('filter-area').value;
+      state.deck = document.getElementById('filter-deck').value;
+      state.reviewOnly = document.getElementById('filter-review-only').checked;
+
+      state.filteredQuestions = state.questions.filter(q => {
+        if (state.mode !== 'all' && q.typ !== state.mode) return false;
+        if (state.area !== 'all' && q.oblast !== state.area) return false;
+        if (state.deck !== 'all' && q.deckId !== state.deck) return false;
+        if (state.reviewOnly) {
+          const p = state.progress[q.id];
+          if (p && (p.status === 'good' || p.status === 'easy')) return false;
+        }
+        return true;
+      });
+
+      state.currentIndex = 0;
+      resetCardInteractionState();
+      renderCurrentCard();
+    }
+
+    function shuffleDeck() {
+      for (let i = state.filteredQuestions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.filteredQuestions[i], state.filteredQuestions[j]] = [state.filteredQuestions[j], state.filteredQuestions[i]];
+      }
+      state.currentIndex = 0;
+      resetCardInteractionState();
+      renderCurrentCard();
+      showToast('Pořadí otázek bylo zamícháno.');
+    }
+
+    function updateStats() {
+      const total = state.questions.length;
+      const mastered = state.questions.filter(q => {
+        const p = state.progress[q.id];
+        return p && (p.status === 'good' || p.status === 'easy');
+      }).length;
+
+      const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
+      document.getElementById('stat-mastery').textContent = `${pct} %`;
+      document.getElementById('stat-count').textContent = `${mastered} / ${total} položek`;
+      document.getElementById('stat-bar').style.width = `${pct}%`;
+
+      const areas = [
+        { key: 'Obecná část', prefix: 'obecna' },
+        { key: 'Věcná práva', prefix: 'vecna' },
+        { key: 'Závazkové právo', prefix: 'zavazky' },
+        { key: 'Dědické právo', prefix: 'dedicke' }
+      ];
+
+      areas.forEach(a => {
+        const subset = state.questions.filter(q => q.oblast === a.key);
+        const subMastered = subset.filter(q => {
+          const p = state.progress[q.id];
+          return p && (p.status === 'good' || p.status === 'easy');
+        }).length;
+        const subPct = subset.length > 0 ? Math.round((subMastered / subset.length) * 100) : 0;
+        document.getElementById(`stat-${a.prefix}-pct`).textContent = `${subPct}%`;
+        document.getElementById(`stat-${a.prefix}-bar`).style.width = `${subPct}%`;
+        document.getElementById(`stat-${a.prefix}-sub`).textContent = `${subMastered}/${subset.length} zvládnuto`;
+      });
+    }
+
+    // =========================================================================
+    // 6. VYKRESLOVÁNÍ AKTIVNÍ STUDIJNÍ KARTY (4 REŽIMY)
+    // =========================================================================
+    function resetCardInteractionState() {
+      state.selectedOption = null;
+      state.cardRevealed = false;
+      const q = state.filteredQuestions[state.currentIndex];
+      if (q && q.typ === 'lhuty' && Array.isArray(q.kroky_spravne)) {
+        // Vytvoříme zamíchanou kopii kroků
+        const shuffled = [...q.kroky_spravne];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        // Zajistíme, aby nebyla hned v přesném pořadí (pokud má >= 2 prvky)
+        if (shuffled.length > 1 && shuffled.every((val, idx) => val === q.kroky_spravne[idx])) {
+          [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+        }
+        state.userOrdering = shuffled;
+      } else {
+        state.userOrdering = [];
+      }
+    }
+
+    function nextCard() {
+      if (state.currentIndex < state.filteredQuestions.length - 1) {
+        state.currentIndex++;
+        resetCardInteractionState();
+        renderCurrentCard();
+      } else {
+        showToast('Dosáhl jsi konce tohoto výběru otázek.', 'success');
+      }
+    }
+
+    function prevCard() {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        resetCardInteractionState();
+        renderCurrentCard();
+      }
+    }
+
+    function rateCard(rating) {
+      const q = state.filteredQuestions[state.currentIndex];
+      if (!q) return;
+      const prev = state.progress[q.id] || { reps: 0 };
+      state.progress[q.id] = {
+        status: rating,
+        reps: prev.reps + 1,
+        updatedAt: Date.now()
+      };
+      saveProgress();
+      renderSrsBadge(q.id);
+
+      const labels = {
+        again: 'Zařazeno k okamžitému opakování',
+        hard: 'Označeno jako těžké (bude se opakovat)',
+        good: 'Zvládnuto – uloženo do pokroku',
+        easy: 'Skvěle zvládnuto!'
+      };
+      showToast(labels[rating] || 'Hodnocení uloženo', rating === 'good' || rating === 'easy' ? 'success' : 'info');
+    }
+
+    function renderSrsBadge(questionId) {
+      const el = document.getElementById('card-srs-status');
+      const p = state.progress[questionId];
+      if (!p) {
+        el.textContent = 'Nová položka';
+        el.className = 'text-xs font-medium text-slate-400';
+        return;
+      }
+      const map = {
+        again: { text: 'K opakování (Znovu)', cls: 'text-rose-600 dark:text-rose-400' },
+        hard: { text: 'K opakování (Těžké)', cls: 'text-amber-600 dark:text-amber-400' },
+        good: { text: 'Zvládnuto (Dobré)', cls: 'text-emerald-600 dark:text-emerald-400' },
+        easy: { text: 'Zvládnuto (Snadné)', cls: 'text-emerald-600 dark:text-emerald-400' }
+      };
+      const info = map[p.status] || { text: 'Nová položka', cls: 'text-slate-400' };
+      el.textContent = info.text;
+      el.className = `text-xs font-semibold ${info.cls}`;
+    }
+
+    function renderSrsControlsHtml() {
+      return `
+        <div class="pt-5 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Sebehodnocení (Spaced Repetition):</span>
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="rateCard('again')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 transition">Znovu</button>
+            <button onclick="rateCard('hard')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 transition">Těžké</button>
+            <button onclick="rateCard('good')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 transition">Dobré</button>
+            <button onclick="rateCard('easy')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70 hover:bg-sky-100 transition">Snadné</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCurrentCard() {
+      const body = document.getElementById('card-body');
+      const counter = document.getElementById('card-counter');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+
+      if (state.filteredQuestions.length === 0) {
+        document.getElementById('card-badge-mode').textContent = 'Prázdný výběr';
+        document.getElementById('card-badge-area').textContent = '—';
+        document.getElementById('card-badge-paragraph').textContent = '§';
+        counter.textContent = '0 / 0';
+        btnPrev.disabled = true;
+        btnNext.disabled = true;
+        body.innerHTML = `
+          <div class="py-12 text-center space-y-3">
+            <p class="text-base font-semibold text-slate-800 dark:text-slate-200">Pro zvolený filtr nebyly nalezeny žádné otázky.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Zkus zrušit filtr „Pouze k opakování“, změnit oblast NOZ nebo importovat nový balíček z Gemini.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const q = state.filteredQuestions[state.currentIndex];
+      counter.textContent = `${state.currentIndex + 1} / ${state.filteredQuestions.length}`;
+      btnPrev.disabled = state.currentIndex === 0;
+      btnNext.disabled = state.currentIndex === state.filteredQuestions.length - 1;
+
+      const modeLabels = {
+        kazuistika: '1. Kazuistika (Modelový případ)',
+        srovnani: '2. Srovnání institutů (Nuance)',
+        recall: '3. Active Recall (Zkušební otázka)',
+        lhuty: '4. Lhůty & Procesní postup'
+      };
+      document.getElementById('card-badge-mode').textContent = modeLabels[q.typ] || q.typ;
+      document.getElementById('card-badge-area').textContent = q.oblast || 'Občanské právo';
+      document.getElementById('card-badge-paragraph').textContent = q.paragraf || 'NOZ';
+      renderSrsBadge(q.id);
+
+      // Render podle konkrétního režimu
+      if (q.typ === 'kazuistika') {
+        renderKazuistika(q, body);
+      } else if (q.typ === 'srovnani') {
+        renderSrovnani(q, body);
+      } else if (q.typ === 'recall') {
+        renderRecall(q, body);
+      } else if (q.typ === 'lhuty') {
+        renderLhuty(q, body);
+      }
+    }
+
+    // --- REŽIM 1: KAZUISTIKA ---
+    function renderKazuistika(q, container) {
+      const letters = ['A', 'B', 'C', 'D'];
+      const optionsHtml = q.moznosti.map((opt, idx) => {
+        let btnClass = 'border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-800/50 hover:border-slate-400 dark:hover:border-slate-500';
+        let badgeClass = 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+
+        if (state.cardRevealed) {
+          if (idx === q.spravna_index) {
+            btnClass = 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 ring-1 ring-emerald-500';
+            badgeClass = 'bg-emerald-600 text-white';
+          } else if (idx === state.selectedOption) {
+            btnClass = 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/40 ring-1 ring-rose-500';
+            badgeClass = 'bg-rose-600 text-white';
+          } else {
+            btnClass = 'border-slate-200 dark:border-slate-800 opacity-60';
+          }
+        }
+
+        return `
+          <button onclick="selectKazuistikaOption(${idx})" ${state.cardRevealed ? 'disabled' : ''} class="w-full text-left p-4 rounded-xl border transition-all flex items-start gap-3.5 ${btnClass}">
+            <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold ${badgeClass}">
+              ${letters[idx] || idx + 1}
+            </span>
+            <span class="text-sm leading-relaxed text-slate-800 dark:text-slate-200 pt-0.5">${escapeHtml(opt)}</span>
+          </button>
+        `;
+      }).join('');
+
+      let explanationHtml = '';
+      if (state.cardRevealed) {
+        const isCorrect = state.selectedOption === q.spravna_index;
+        explanationHtml = `
+          <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5 fade-in">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-xs font-bold ${isCorrect ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' : 'bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-200'}">
+                ${isCorrect ? 'Správná právní kvalifikace' : 'Nesprávná odpověď'}
+              </span>
+              <span class="text-xs font-mono text-slate-500 dark:text-slate-400">${escapeHtml(q.paragraf)}</span>
+            </div>
+            <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-200">${escapeHtml(q.oduvodneni)}</p>
+          </div>
+          ${renderSrsControlsHtml()}
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Skutkový děj & právní otázka</span>
+          <p class="legal-serif text-lg sm:text-xl leading-relaxed text-slate-900 dark:text-white">
+            ${escapeHtml(q.zadani)}
+          </p>
+        </div>
+        <div class="space-y-2.5">
+          ${optionsHtml}
+        </div>
+        ${explanationHtml}
+      `;
+    }
+
+    function selectKazuistikaOption(idx) {
+      if (state.cardRevealed) return;
+      state.selectedOption = idx;
+      state.cardRevealed = true;
+      const q = state.filteredQuestions[state.currentIndex];
+      // Automatické předvyplnění skóre (student může přepsat)
+      const isCorrect = idx === q.spravna_index;
+      const prev = state.progress[q.id] || { reps: 0 };
+      state.progress[q.id] = {
+        status: isCorrect ? 'good' : 'again',
+        reps: prev.reps + 1,
+        updatedAt: Date.now()
+      };
+      saveProgress();
+      renderCurrentCard();
+    }
+
+    // --- REŽIM 2: SROVNÁNÍ INSTITUTŮ ---
+    function renderSrovnani(q, container) {
+      let revealedHtml = '';
+      if (!state.cardRevealed) {
+        revealedHtml = `
+          <div class="pt-2">
+            <button onclick="revealCard()" class="w-full py-3.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition shadow-xs">
+              Odkrýt srovnávací tabulku a právní chytáky
+            </button>
+          </div>
+        `;
+      } else {
+        const rowsHtml = (q.srovnani_tabulka || []).map(row => `
+          <tr class="border-t border-slate-200 dark:border-slate-700/80">
+            <td class="p-3.5 text-xs font-semibold text-slate-900 dark:text-white bg-slate-50/80 dark:bg-slate-800/60 align-top w-1/4">${escapeHtml(row.kriterium)}</td>
+            <td class="p-3.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300 align-top">${escapeHtml(row.sloupecA)}</td>
+            <td class="p-3.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300 align-top">${escapeHtml(row.sloupecB)}</td>
+            ${row.sloupecC ? `<td class="p-3.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300 align-top">${escapeHtml(row.sloupecC)}</td>` : ''}
+          </tr>
+        `).join('');
+
+        revealedHtml = `
+          <div class="space-y-4 fade-in">
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    <th class="p-3">Kritérium</th>
+                    <th class="p-3">Institut A</th>
+                    <th class="p-3">Institut B</th>
+                    ${q.srovnani_tabulka?.[0]?.sloupecC ? '<th class="p-3">Institut C / Poznámka</th>' : ''}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+
+            ${q.chytak ? `
+              <div class="p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs leading-relaxed text-amber-950 dark:text-amber-200">
+                <strong class="font-bold">Zkušební chyták:</strong> ${escapeHtml(q.chytak)}
+              </div>
+            ` : ''}
+
+            ${renderSrsControlsHtml()}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Komparace právních institutů</span>
+          <h3 class="legal-serif text-xl sm:text-2xl font-medium text-slate-900 dark:text-white">${escapeHtml(q.nazev)}</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 pt-1">${escapeHtml(q.otazka)}</p>
+        </div>
+        ${revealedHtml}
+      `;
+    }
+
+    // --- REŽIM 3: ACTIVE RECALL ---
+    function renderRecall(q, container) {
+      let answerSection = '';
+      if (!state.cardRevealed) {
+        answerSection = `
+          <div class="space-y-3">
+            <textarea id="recall-scratchpad" rows="4" placeholder="Zformuluj si zde svou právní argumentaci, pojmy a paragrafy před odkrytím vzorové odpovědi..." class="w-full p-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"></textarea>
+            ${q.napoveda ? `<p class="text-xs text-slate-500 dark:text-slate-400 italic">Nápověda: ${escapeHtml(q.napoveda)}</p>` : ''}
+            <button onclick="revealCard()" class="w-full py-3 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition">
+              Porovnat se vzorovou odpovědí
+            </button>
+          </div>
+        `;
+      } else {
+        const keywordsHtml = (q.klicove_pojmy || []).map(kw => `
+          <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            ✓ ${escapeHtml(kw)}
+          </span>
+        `).join('');
+
+        answerSection = `
+          <div class="space-y-4 fade-in">
+            <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Vzorová strukturovaná odpověď</span>
+              <div class="text-sm leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-line">${escapeHtml(q.vzorova_odpoved)}</div>
+              
+              ${keywordsHtml ? `
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Klíčové pojmy, které nesmí chybět u zkoušky:</span>
+                  <div class="flex flex-wrap gap-1.5">${keywordsHtml}</div>
+                </div>
+              ` : ''}
+            </div>
+            ${renderSrsControlsHtml()}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Otevřená zkušební otázka</span>
+          <p class="legal-serif text-lg sm:text-xl leading-relaxed text-slate-900 dark:text-white">${escapeHtml(q.otazka)}</p>
+        </div>
+        ${answerSection}
+      `;
+    }
+
+    // --- REŽIM 4: LHŮTY & PROCESNÍ POSTUPY ---
+    function renderLhuty(q, container) {
+      const itemsHtml = state.userOrdering.map((stepText, idx) => {
+        let itemBorder = 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60';
+        let statusIcon = '';
+
+        if (state.cardRevealed) {
+          const isMatch = stepText === q.kroky_spravne[idx];
+          itemBorder = isMatch
+            ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40'
+            : 'border-rose-500 bg-rose-50/60 dark:bg-rose-950/40';
+          statusIcon = isMatch
+            ? '<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">✓ Správná pozice</span>'
+            : `<span class="text-xs font-bold text-rose-600 dark:text-rose-400">✗ Patří na pozici ${q.kroky_spravne.indexOf(stepText) + 1}</span>`;
+        }
+
+        return `
+          <div class="p-3.5 rounded-xl border flex items-center justify-between gap-3 transition ${itemBorder}">
+            <div class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 mt-0.5">
+                ${idx + 1}.
+              </span>
+              <div class="space-y-1">
+                <p class="text-sm text-slate-800 dark:text-slate-200 leading-snug">${escapeHtml(stepText)}</p>
+                ${statusIcon}
+              </div>
+            </div>
+            ${!state.cardRevealed ? `
+              <div class="flex flex-col gap-1 shrink-0">
+                <button onclick="moveOrderItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 text-slate-700 dark:text-slate-200" title="Posunout nahoru">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+                </button>
+                <button onclick="moveOrderItem(${idx}, 1)" ${idx === state.userOrdering.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 text-slate-700 dark:text-slate-200" title="Posunout dolů">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      let bottomSection = '';
+      if (!state.cardRevealed) {
+        bottomSection = `
+          <button onclick="checkOrdering()" class="w-full py-3 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition">
+            Zkontrolovat pořadí
+          </button>
+        `;
+      } else {
+        bottomSection = `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed text-slate-700 dark:text-slate-300 fade-in">
+            <strong class="font-semibold text-slate-900 dark:text-white">Právní vysvětlení:</strong> ${escapeHtml(q.vysvetleni)}
+          </div>
+          ${renderSrsControlsHtml()}
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Seřaď chronologicky nebo podle délky lhůty</span>
+          <p class="legal-serif text-lg sm:text-xl leading-relaxed text-slate-900 dark:text-white">${escapeHtml(q.zadani)}</p>
+        </div>
+        <div class="space-y-2">
+          ${itemsHtml}
+        </div>
+        ${bottomSection}
+      `;
+    }
+
+    function moveOrderItem(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= state.userOrdering.length) return;
+      [state.userOrdering[index], state.userOrdering[target]] = [state.userOrdering[target], state.userOrdering[index]];
+      renderCurrentCard();
+    }
+
+    function checkOrdering() {
+      const q = state.filteredQuestions[state.currentIndex];
+      state.cardRevealed = true;
+      const allCorrect = state.userOrdering.every((val, idx) => val === q.kroky_spravne[idx]);
+      const prev = state.progress[q.id] || { reps: 0 };
+      state.progress[q.id] = {
+        status: allCorrect ? 'good' : 'again',
+        reps: prev.reps + 1,
+        updatedAt: Date.now()
+      };
+      saveProgress();
+      renderCurrentCard();
+    }
+
+    function revealCard() {
+      state.cardRevealed = true;
+      renderCurrentCard();
+    }
+
+    // =========================================================================
+    // 7. NOTEBOOKLM INTEGRACE & CONTEXTUAL QUERY HELPER
+    // =========================================================================
+    function addNotebookLink() {
+      const name = document.getElementById('nb-name').value.trim();
+      const area = document.getElementById('nb-area').value;
+      let url = document.getElementById('nb-url').value.trim();
+
+      if (!name) {
+        showToast('Zadej prosím název sešitu.', 'error');
+        return;
+      }
+      if (!url) {
+        url = 'https://notebooklm.google.com/';
+      } else if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'https://' + url;
+      }
+
+      state.notebooks.push({
+        id: 'nb-' + Date.now(),
+        name,
+        area,
+        url
+      });
+      saveNotebooks();
+      renderNotebookList();
+
+      document.getElementById('nb-name').value = '';
+      document.getElementById('nb-url').value = '';
+      showToast('Sešit NotebookLM byl uložen.', 'success');
+    }
+
+    function deleteNotebookLink(id) {
+      state.notebooks = state.notebooks.filter(n => n.id !== id);
+      saveNotebooks();
+      renderNotebookList();
+      showToast('Sešit byl odstraněn.');
+    }
+
+    function renderNotebookList() {
+      const container = document.getElementById('notebook-list');
+      if (state.notebooks.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 col-span-2">Zatím nemáš uložený žádný vlastní sešit NotebookLM.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.notebooks.map(nb => `
+        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(nb.name)}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">${escapeHtml(nb.area)}</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-1">${escapeHtml(nb.url)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="${escapeHtml(nb.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              Otevřít ↗
+            </a>
+            <button onclick="deleteNotebookLink('${nb.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition" title="Smazat odkaz">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function verifyInNotebookLM() {
+      const q = state.filteredQuestions[state.currentIndex];
+      let queryText = 'Vysvětli mi podrobně na základě nahraných skript a NOZ tuto právní problematiku:\n';
+      if (q) {
+        const title = q.zadani || q.nazev || q.otazka || '';
+        queryText += `• Ustanovení: ${q.paragraf || 'NOZ'}\n• Zadání / Téma: ${title}\n• Vysvětli mi přesné podmínky aplikace, výjimky z pravidla a případnou klíčovou judikaturu Nejvyššího soudu.`;
+      }
+      openQuickNotebookModal(queryText);
+    }
+
+    function openQuickNotebookModal(customQuery = '') {
+      const modal = document.getElementById('notebook-modal');
+      const queryBox = document.getElementById('modal-notebook-query');
+      const btnsContainer = document.getElementById('modal-notebook-buttons');
+
+      queryBox.value = customQuery || 'Najdi v mých podkladech výklad k vybraným ustanovením občanského zákoníku (NOZ) a uveď konkrétní citace ze skript.';
+
+      btnsContainer.innerHTML = state.notebooks.map(nb => `
+        <button onclick="launchNotebookWithQuery('${escapeHtml(nb.url)}')" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between text-left transition">
+          <div>
+            <div class="text-xs font-semibold text-slate-900 dark:text-white">${escapeHtml(nb.name)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(nb.area)}</div>
+          </div>
+          <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Kopírovat dotaz & Otevřít ↗</span>
+        </button>
+      `).join('');
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeQuickNotebookModal() {
+      document.getElementById('notebook-modal').classList.add('hidden');
+    }
+
+    function launchNotebookWithQuery(url) {
+      const queryBox = document.getElementById('modal-notebook-query');
+      copyTextToClipboard(queryBox.value);
+      showToast('Právní dotaz zkopírován do schránky! Vlož ho (Ctrl+V) v NotebookLM.', 'success');
+      window.open(url, '_blank', 'noopener,noreferrer');
+      closeQuickNotebookModal();
+    }
+
+    // =========================================================================
+    // 8. PROMPT GENERÁTOR PRO GEMINI PLUS / NOTEBOOKLM
+    // =========================================================================
+    function updatePromptBuilder() {
+      const area = document.getElementById('prompt-area').value;
+      const mode = document.getElementById('prompt-mode').value;
+      const count = document.getElementById('prompt-count').value;
+
+      const schemas = {
+        kazuistika: `[
+  {
+    "typ": "kazuistika",
+    "oblast": "${area}",
+    "paragraf": "§ ... NOZ",
+    "zadani": "Detailní skutkový děj modelového případu s konkrétními jmény a okolnostmi...",
+    "moznosti": ["Možnost A", "Možnost B", "Možnost C", "Možnost D"],
+    "spravna_index": 0,
+    "oduvodneni": "Podrobný právní rozbor, proč je správná možnost správně a proč ostatní distraktory neplatí."
+  }
+]`,
+        srovnani: `[
+  {
+    "typ": "srovnani",
+    "oblast": "${area}",
+    "paragraf": "§ ... vs. § ... NOZ",
+    "nazev": "Institut A vs. Institut B",
+    "otazka": "Jaké jsou klíčové rozdíly mezi těmito instituty?",
+    "srovnani_tabulka": [
+      { "kriterium": "Předpoklady vzniku", "sloupecA": "...", "sloupecB": "..." },
+      { "kriterium": "Právní následky", "sloupecA": "...", "sloupecB": "..." }
+    ],
+    "chytak": "Častá chyba studentů u zkoušky..."
+  }
+]`,
+        recall: `[
+  {
+    "typ": "recall",
+    "oblast": "${area}",
+    "paragraf": "§ ... NOZ",
+    "otazka": "Náročná zkušební otázka vyžadující strukturovanou právní odpověď...",
+    "napoveda": "Krátká nápověda ke struktuře odpovědi...",
+    "vzorova_odpoved": "Strukturovaná vzorová odpověď v bodech s přesnou terminologií NOZ.",
+    "klicove_pojmy": ["Pojem 1", "Pojem 2", "Pojem 3"]
+  }
+]`,
+        lhuty: `[
+  {
+    "typ": "lhuty",
+    "oblast": "${area}",
+    "paragraf": "§ ... NOZ",
+    "zadani": "Seřaď následující kroky / lhůty chronologicky nebo od nejkratší po nejdelší:",
+    "kroky_spravne": [
+      "1. První krok nebo nejkratší lhůta...",
+      "2. Druhý krok...",
+      "3. Třetí krok...",
+      "4. Čtvrtý krok..."
+    ],
+    "vysvetleni": "Právní zdůvodnění pořadí a povahy lhůt (prekluzivní vs. promlčecí)."
+  }
+]`
+      };
+
+      const prompt = `Jsi profesor občanského práva na české právnické fakultě. Z přiložených podkladů (skripta, výpisky, zákon č. 89/2012 Sb., občanský zákoník) vytvoř přesně ${count} náročných tréninkových položek pro oblast "${area}".
+
+PRAVIDLA PRO TVORBU OBSAHU:
+1. Vyhni se banálním definicím. Zaměř se na aplikační problémy, výjimky z pravidel, nuancované rozdíly mezi instituty a typické zkouškové chytáky.
+2. Vždy uváděj přesné odkazy na konkrétní paragrafy NOZ.
+3. Výstup vrať VÝHRADNĚ jako čistý validní JSON (bez markdownových komentářů okolo, jen samotné JSON pole) v této přesné struktuře:
+
+${schemas[mode]}`;
+
+      document.getElementById('generated-prompt-box').value = prompt;
+    }
+
+    function copyGeneratedPrompt() {
+      const box = document.getElementById('generated-prompt-box');
+      copyTextToClipboard(box.value);
+      showToast('Systémový prompt zkopírován! Vlož ho do Gemini Plus spolu se skripty.', 'success');
+    }
+
+    // =========================================================================
+    // 9. IMPORT / EXPORT CUSTOM JSON BALÍČKŮ
+    // =========================================================================
+    function importCustomJson() {
+      const raw = document.getElementById('import-json-input').value.trim();
+      const deckNameInput = document.getElementById('import-deck-name').value.trim();
+
+      if (!raw) {
+        showToast('Vlož nejprve JSON data vygenerovaná z Gemini.', 'error');
+        return;
+      }
+
+      // Očištění od případných ```json a ``` značek, pokud je uživatel zkopíroval celé
+      const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (err) {
+        showToast('Chyba syntaxe JSON: Zkontroluj, zda jsi zkopíroval celé pole [ ... ].', 'error');
+        return;
+      }
+
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        showToast('JSON musí obsahovat neprázdné pole objektů [ ... ].', 'error');
+        return;
+      }
+
+      const newDeckId = 'deck-' + Date.now();
+      const deckName = deckNameInput || `Vlastní balíček (${new Date().toLocaleDateString('cs-CZ')})`;
+
+      const normalizedQuestions = parsed.map((item, idx) => ({
+        ...item,
+        id: `${newDeckId}-q-${idx}`,
+        deckId: newDeckId,
+        typ: ['kazuistika', 'srovnani', 'recall', 'lhuty'].includes(item.typ) ? item.typ : 'kazuistika',
+        oblast: item.oblast || 'Obecná část',
+        paragraf: item.paragraf || 'NOZ'
+      }));
+
+      // Uložení balíčku
+      const savedDecks = JSON.parse(localStorage.getItem(STORAGE_KEYS.DECKS)) || [];
+      savedDecks.push({
+        id: newDeckId,
+        name: deckName,
+        builtin: false,
+        createdAt: new Date().toISOString()
+      });
+      localStorage.setItem(STORAGE_KEYS.DECKS, JSON.stringify(savedDecks));
+
+      // Uložení otázek
+      const savedQuestions = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_QUESTIONS)) || [];
+      const allCustom = [...savedQuestions, ...normalizedQuestions];
+      localStorage.setItem(STORAGE_KEYS.CUSTOM_QUESTIONS, JSON.stringify(allCustom));
+
+      // Aktualizace stavu
+      state.decks = [state.decks[0], ...savedDecks];
+      state.questions = [...BUILTIN_QUESTIONS, ...allCustom];
+
+      document.getElementById('import-json-input').value = '';
+      document.getElementById('import-deck-name').value = '';
+
+      populateDeckFilter();
+      renderDecksManager();
+      updateStats();
+      showToast(`Úspěšně importováno ${normalizedQuestions.length} otázek do balíčku „${deckName}“!`, 'success');
+    }
+
+    function handleJsonFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('import-json-input').value = e.target.result;
+        if (!document.getElementById('import-deck-name').value) {
+          document.getElementById('import-deck-name').value = file.name.replace(/\.json$/i, '');
+        }
+        showToast('Soubor načten. Klikni na „Importovat balíček do aplikace“.');
+      };
+      reader.readAsText(file);
+    }
+
+    function deleteCustomDeck(deckId) {
+      const savedDecks = (JSON.parse(localStorage.getItem(STORAGE_KEYS.DECKS)) || []).filter(d => d.id !== deckId);
+      const savedQuestions = (JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_QUESTIONS)) || []).filter(q => q.deckId !== deckId);
+
+      localStorage.setItem(STORAGE_KEYS.DECKS, JSON.stringify(savedDecks));
+      localStorage.setItem(STORAGE_KEYS.CUSTOM_QUESTIONS, JSON.stringify(savedQuestions));
+
+      state.decks = [state.decks[0], ...savedDecks];
+      state.questions = [...BUILTIN_QUESTIONS, ...savedQuestions];
+
+      populateDeckFilter();
+      renderDecksManager();
+      applyFilters();
+      updateStats();
+      showToast('Vlastní balíček byl smazán.');
+    }
+
+    function populateDeckFilter() {
+      const select = document.getElementById('filter-deck');
+      select.innerHTML = `<option value="all">Všechny nahrané balíčky (${state.questions.length})</option>` +
+        state.decks.map(d => {
+          const count = state.questions.filter(q => q.deckId === d.id).length;
+          return `<option value="${d.id}">${escapeHtml(d.name)} (${count})</option>`;
+        }).join('');
+    }
+
+    function renderDecksManager() {
+      const list = document.getElementById('decks-manager-list');
+      list.innerHTML = state.decks.map(d => {
+        const count = state.questions.filter(q => q.deckId === d.id).length;
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-slate-900 dark:text-white">${escapeHtml(d.name)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${count} položek • ${d.builtin ? 'Vestavěný základ' : 'Vlastní import'}</div>
+            </div>
+            ${!d.builtin ? `
+              <button onclick="deleteCustomDeck('${d.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+                Smazat
+              </button>
+            ` : `<span class="text-[11px] font-medium text-slate-400 px-2">Výchozí</span>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function downloadTemplateJson() {
+      const sample = BUILTIN_QUESTIONS.slice(0, 4).map(({ id, deckId, ...rest }) => rest);
+      const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sablona-obcanske-pravo-noz.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetAllProgress() {
+      state.progress = {};
+      localStorage.removeItem(STORAGE_KEYS.PROGRESS);
+      updateStats();
+      renderCurrentCard();
+      showToast('Studijní statistiky byly vynulovány.');
+    }
+
+    // =========================================================================
+    // 10. POMOCNÉ FUNKCE (CLIPBOARD & ESCAPE)
+    // =========================================================================
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Spuštění po načtení stránky
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
